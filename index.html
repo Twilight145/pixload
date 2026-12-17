@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>pixload · Pixiv 收藏</title>
+  <link rel="icon" href="icons/32.png">
+  <link rel="stylesheet" href="src/style.css">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">跳到内容</a>
+  <aside class="sidebar" aria-label="导航与标签筛选">
+    <button type="button" class="brand" id="home" aria-label="返回插画＋漫画首页" title="返回插画＋漫画首页">
+      <img src="icons/48.png" width="36" height="36" alt="">
+      <span><strong>pixload</strong><span>Pixiv 收藏管理</span></span>
+    </button>
+    <section class="side-section">
+      <div class="section-heading"><h2>本地收藏夹</h2><button id="new-folder" class="icon-button" type="button" aria-label="新建收藏夹"></button></div>
+      <nav id="folders" aria-label="本地收藏夹"></nav>
+    </section>
+    <section class="side-section sidebar-tags" id="sidebar-tags">
+      <div class="section-heading"><h2>标签筛选</h2><button id="clear-tags" class="plain" type="button" hidden>清除</button></div>
+      <input id="sidebar-tag-search" class="input compact" type="search" placeholder="搜索标签" aria-label="在侧栏搜索标签">
+      <div id="side-tag-list" class="side-tag-list"></div>
+    </section>
+    <div class="sidebar-footer">
+      <button class="nav-button" id="settings-nav" type="button"></button>
+      <div class="local-status"><span class="status-dot"></span><span>本地收藏库</span><span class="version" id="version"></span></div>
+    </div>
+  </aside>
+  <main id="content">
+    <header class="topbar">
+      <div class="title-row">
+        <div class="page-title">
+          <h1 id="page-title">插画＋漫画</h1>
+          <span id="result-count"></span>
+          <p id="page-description">浏览各账号收藏的插画和漫画。</p>
+        </div>
+        <div class="actions">
+          <button id="batch-toggle" class="button" type="button" aria-pressed="false" hidden>批量添加</button>
+          <button id="sync" class="button primary" type="button"></button>
+          <button id="progress-button" class="icon-button bordered" type="button" aria-label="同步进度" title="同步进度"></button>
+          <button id="theme" class="icon-button bordered" type="button" aria-label="切换配色" title="切换配色"></button>
+        </div>
+      </div>
+      <div class="toolbar" id="toolbar">
+        <label class="search-field" id="search-field">
+          <span id="search-icon" aria-hidden="true"></span>
+          <input id="query" type="search" placeholder="搜索作品标题、作者、ID 或标签" aria-label="搜索作品">
+        </label>
+        <select id="account-filter" class="input" aria-label="收藏账号"></select>
+        <select id="scope" class="input" aria-label="收藏可见性">
+          <option value="">公开与私有</option><option value="public" selected>仅公开</option><option value="private">仅私有</option>
+        </select>
+        <select id="sort" class="input" aria-label="作品排序">
+          <option value="new">最新收藏</option><option value="old">最早收藏</option>
+          <option value="first">首次同步 ↓</option><option value="title">作品标题</option>
+        </select>
+      </div>
+      <div class="selection-bar">
+        <nav id="library-nav" class="library-tabs" aria-label="作品分类"></nav>
+        <div class="active-filters" id="active-filters"></div>
+        <form id="layout-options" class="layout-options" aria-label="作品显示设置" hidden>
+          <label id="account-sort-field">合并排序 <select id="account-sort" class="input compact">
+            <option value="priority">账号优先</option><option value="interleave">账号轮流</option>
+          </select></label>
+          <label>每页 <input class="input compact" name="pageSize" type="number" min="1" step="1" inputmode="numeric" required> 件</label>
+          <label>每行 <select class="input compact" name="columns"></select></label>
+        </form>
+      </div>
+    </header>
+    <div class="workspace">
+      <div id="sync-banner" class="sync-banner" hidden></div>
+      <section id="browser" aria-labelledby="page-title">
+        <p class="sync-banner" id="collection-status" role="status" hidden></p>
+        <div id="batch-bar" class="batch-bar" hidden>
+          <span id="batch-count" role="status"></span>
+          <button id="batch-page" class="button small" type="button">全选本页</button>
+          <button id="batch-all" class="button small" type="button">全选当前结果</button>
+          <button id="batch-clear" class="button small" type="button">清空选择</button>
+          <button id="batch-add" class="button small primary" type="button">加入收藏夹</button>
+          <span class="batch-hint">用复选框勾选，点击卡片在同一窗口打开作品</span>
+        </div>
+        <div id="grid" class="work-grid"></div>
+        <nav id="pager" class="pager" aria-label="作品分页" hidden></nav>
+      </section>
+      <section id="tags-page" aria-labelledby="page-title" hidden>
+        <label class="search-field tag-search">
+          <span id="tag-search-icon" aria-hidden="true"></span>
+          <input id="tag-query" type="search" placeholder="搜索全部标签" aria-label="搜索全部标签">
+        </label>
+        <div id="tag-grid" class="tag-grid"></div>
+      </section>
+      <section id="settings-page" class="settings" aria-labelledby="page-title" hidden>
+        <section class="panel">
+          <div class="panel-heading"><div><h2>Pixiv 账号</h2><p>上下调整账号在合并视图中的顺序。</p></div><button id="add-account" class="button primary" type="button"></button></div>
+          <div id="account-list"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><div><h2>备份与迁移</h2><p>通过 JSON 迁移本地收藏夹、其中的作品和账号顺序。换电脑后请分别添加 Pixiv 账号。</p></div></div>
+          <div class="backup-actions">
+            <button class="button" id="export-backup" type="button">导出 JSON</button>
+            <button class="button" id="import-backup" type="button">导入 JSON</button>
+            <input id="backup-file" type="file" accept=".json,application/json" hidden>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><div><h2>浏览与同步</h2><p>这些设置适用于当前浏览器配置文件。</p></div></div>
+          <form id="preferences">
+            <label class="setting-row"><span><strong>配色</strong><small>选择浅色、深色或跟随系统。</small></span>
+              <select class="input" name="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
+            <label class="setting-row"><span><strong>隐藏 R18 和 R18G</strong><small>开启时也会隐藏年龄分级未知的作品。</small></span>
+              <input type="checkbox" class="switch" name="hideAdult" role="switch"></label>
+            <label class="setting-row"><span><strong>自动同步收藏</strong><small>浏览器运行时每 6 小时检查一次。</small></span>
+              <input type="checkbox" class="switch" name="autoSync" role="switch"></label>
+            <label class="setting-row"><span><strong>API 最小请求间隔</strong><small>单位为毫秒，最短为 1,000。</small></span>
+              <input class="input interval-input" type="number" name="interval" min="1000" max="10000" step="100" required></label>
+            <button class="button primary" type="submit">保存设置</button>
+          </form>
+        </section>
+      </section>
+    </div>
+  </main>
+  <div id="scroll-jumps" class="scroll-jumps" role="group" aria-label="页面跳转" hidden>
+    <button id="back-to-top" class="button" type="button">回到顶部</button>
+    <button id="go-to-bottom" class="button" type="button">跳到底部</button>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
